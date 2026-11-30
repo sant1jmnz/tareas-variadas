@@ -109,7 +109,15 @@
   }
   function sheet(list) {
     const last = E.latest(S);
-    return `<ul class="sheet">${list.map(t => `<li><a href="#/topic/${t.id}">${esc(t.title)}</a><span class="oz" aria-hidden="true">${t.q.filter(q => q.pool === 'p').map(q => `<i class="${last[q.id] ? (last[q.id].ok ? 'ok' : 'bad') : ''}"></i>`).join('')}</span><span class="soft">${uni(t.unit)}. ${state(t)}</span></li>`).join('')}</ul>`;
+    return `<ul class="sheet">${list.map(t => `<li><a href="#/topic/${t.id}">${esc(t.title)}</a><span class="oz" aria-hidden="true">${t.q.filter(q => q.pool === 'p').map(q => `<i class="${last[q.id] ? (last[q.id].ok ? 'ok' : 'bad') : ''}"></i>`).join('')}</span><span class="soft">${state(t)}</span></li>`).join('')}</ul>`;
+  }
+  // Unidades plegables; queda abierta la primera sin terminar.
+  function groups(list, body) {
+    const done = t => E.topicStats(S, t).mastered, open = (list.find(t => !done(t)) || {}).unit;
+    return [...new Set(list.map(t => t.unit))].map(u => {
+      const l = list.filter(t => t.unit === u), m = l.filter(done).length;
+      return `<details class="unit"${u === open ? ' open' : ''}><summary><h2>${uni(u)}</h2><span class="soft">${m ? m + ' de ' : ''}${l.length} ${l.length === 1 ? 'tema' : 'temas'}${m === l.length ? ' ✓' : ''}</span></summary><div>${body(l)}</div></details>`;
+    }).join('');
   }
   const table = (head, rows) => `<div class="tw" tabindex="0"><table><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
   const KINDS = { diag: 'Diagnóstico', final: 'Repaso final', words: 'Evaluación de vocabulario' };
@@ -132,15 +140,15 @@
       const seen = st.reduce((n, x) => n + x.s.seen, 0), tot = st.reduce((n, x) => n + x.s.total, 0);
       return `<h1>Tu hoja de avance</h1>${liveBox()}
       <section class="next"><h2>${esc(r.text)}</h2><p>${esc(r.why)}</p>${btn(r.go, fresh ? 'Empezar el diagnóstico' : 'Ir ahora', 'main')}</section>
-      <h2>Avance</h2><p>Hiciste ${seen} de ${tot} ejercicios. Dominás ${m.length} de ${T.length} temas. ${pend.length ? `Falta terminar: ${pend.map(uni).join(', ')}.` : 'No quedan unidades pendientes.'}</p>
-      ${sheet(T)}<p class="soft">Marca llena: bien. Marca tachada: mal. Vacía: sin hacer. Un tema queda dominado con 90% o más en las dos formas, en días distintos.</p>
+      <h2>Avance</h2><progress value="${seen}" max="${tot}" aria-label="Ejercicios hechos"></progress><p>Hiciste <strong>${seen}</strong> de ${tot} ejercicios. Dominás <strong>${m.length}</strong> de ${T.length} temas.${pend.length ? '' : ' No quedan unidades pendientes.'}</p>
+      ${groups(T, sheet)}<p class="soft">Marca rosa: bien. Marca gris y baja: mal. Clara: sin hacer. Un tema queda dominado con 90% o más en las dos formas, en días distintos.</p>
       <h2>Lo que más te cuesta</h2>${err.length ? `<ul>${err.map(e => `<li><a href="#/concept/${e.topic.id}/${e.c}">${esc(e.topic.concepts[e.c].name)}</a> (${esc(e.topic.title)}): ${e.items.length} ${e.items.length === 1 ? 'error' : 'errores'}</li>`).join('')}</ul>` : '<p>No tenés errores abiertos en la práctica.</p>'}
       <h2>Últimos resultados</h2>${h.length ? histTable(h) : '<p>Todavía no hiciste evaluaciones.</p>'}`;
     },
-    grammar() { return `<h1>Gramática</h1>${sheet(T.filter(t => t.kind === 'grammar'))}`; },
+    grammar() { return `<h1>Gramática</h1>${groups(T.filter(t => t.kind === 'grammar'), sheet)}`; },
     exercises() {
       return `<h1>Práctica</h1><p>Cada tema tiene 15 ejercicios en 5 niveles. Podés ir en orden o elegir nivel.</p>${btn('review', 'Repasar lo que fallaste')}
-      ${T.map(t => `<h2>${esc(t.title)}</h2><p>${state(t)}</p><div class="acts">${btn('practice/' + t.id, 'En orden', 'main')}${[1, 2, 3, 4, 5].map(l => btn(`practice/${t.id}/${l}`, `${l}. ${LEVELS[l]}`)).join('')}${btn('test/' + t.id, 'Evaluación')}</div>`).join('')}`;
+      ${groups(T, l => l.map(t => `<h3>${esc(t.title)}</h3><p class="soft">${state(t)}</p><div class="acts">${btn('practice/' + t.id, 'En orden', 'main')}${[1, 2, 3, 4, 5].map(l => btn(`practice/${t.id}/${l}`, `${l}. ${LEVELS[l]}`)).join('')}${btn('test/' + t.id, 'Evaluación')}</div>`).join(''))}`;
     },
     topic(id) {
       const t = byId(id); if (!t) return;
