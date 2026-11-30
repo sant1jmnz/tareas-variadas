@@ -68,6 +68,24 @@
   };
   const right = q => q.t === 'mc' ? q.o[0][0] : q.t === 'match' ? q.pairs.map(p => `${p[0]}: ${p[1]}`).join('; ') : q.a.join(' / ');
 
+  // ---- SVG ----
+  const verdict = (ok, y, n) => `<strong class="v ${ok ? 'yes' : ''}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ok ? 'M5 12.500l4.500 4.500L19 7.500' : 'M6 6l12 12M18 6 6 18'}"/></svg>${ok ? y : n}</strong>`;
+  const ring = (n, tot, full) => `<svg class="ring" viewBox="0 0 28 28" aria-hidden="true">${full ? '<circle class="full" cx="14" cy="14" r="13"/><path class="ck" d="M8.500 14.500l3.500 3.500 7.500-8"/>' : `<circle class="t" cx="14" cy="14" r="11.500"/>${n ? `<circle class="v" cx="14" cy="14" r="11.500" pathLength="100" stroke-dasharray="${pctOf(n, tot)} 100"/>` : ''}`}</svg>`;
+  const steps = (n, tot) => `<div class="steps" aria-hidden="true"><i style="transform:scaleX(${n / tot})"></i></div>`;
+  // Un rayo por tema en orden de estudio: se llena con los ejercicios hechos.
+  function dial(st, seen, tot) {
+    const a = i => `rotate(${i / st.length * 360} 150 150)`;
+    return `<svg class="dial" viewBox="0 0 300 300" role="img" aria-label="${seen} de ${tot} ejercicios hechos">${st.map(({ t, s }, i) => `<g transform="${a(i)}"><title>${esc(t.title)}: ${s.seen} de ${s.total}</title><path class="t" d="M150 58V8"/>${s.seen ? `<path class="v" d="M150 58V${58 - 50 * s.seen / s.total}"/>` : ''}</g>`).join('')}<text x="150" y="156">${seen}</text><text class="s" x="150" y="180">de ${tot} ejercicios</text></svg>`;
+  }
+  // Líneas de tiempo: x de los puntos en 0-560, "ahora" en 440.
+  const TL = {
+    'x-ppsimple': ['<circle cx="200" cy="50" r="8"/><path d="M212 40Q320 8 430 40" stroke-dasharray="4 5"/><text x="200" y="92">pasó, sin decir cuándo</text>', 'Lo que importa es la relación con el presente.', 'I have lost my keys.'],
+    'x-ppcont': ['<path class="use" d="M180 50H438"/><text x="180" y="92">empezó</text>', 'La acción empezó antes y llega hasta ahora, o recién termina.', 'I have been studying for two hours.'],
+    'x-pastps': ['<circle cx="130" cy="50" r="8"/><circle class="ref" cx="290" cy="50" r="8"/><text x="130" y="92">primero</text><text x="290" y="92">después</text>', 'Dos momentos del pasado. El past perfect marca el que pasó primero.', 'The film had started when we arrived.'],
+    'x-pastpc': ['<path class="use" d="M110 50H280"/><circle class="ref" cx="290" cy="50" r="8"/><text x="110" y="92">empezó</text><text x="290" y="92">ese momento</text>', 'La acción venía durando hasta un momento del pasado.', 'We had been waiting for an hour when the bus came.']
+  };
+  const timeline = id => TL[id] ? `<figure class="time-line"><svg viewBox="0 0 560 104" aria-hidden="true"><path d="M30 50H530M522 44l8 6-8 6M440 38v24"/>${TL[id][0]}<text class="b" x="440" y="92">ahora</text></svg><figcaption>${TL[id][1]}<br><b lang="en">${TL[id][2]}</b></figcaption></figure>` : '';
+
   function ask(q, seed, given, off) {
     const dis = off ? ' disabled' : '';
     const en = q.t === 'tr' || q.t === 'match' ? '' : ' lang="en"';
@@ -96,7 +114,7 @@
   function explain(q, g, ok) {
     const d = ok ? '' : E.diagnose(q, g), t = byId(q.topic);
     const others = q.t === 'mc' ? q.o.slice(1).filter((_, i) => i + 1 !== g) : [];
-    return `<div class="fb ${ok ? 'good' : ''}"><p><strong class="v">${ok ? '✓ Correcto' : '✗ Incorrecto'}</strong></p>
+    return `<div class="fb ${ok ? 'good' : ''}"><p>${verdict(ok, 'Correcto', 'Incorrecto')}</p>
       ${ok ? '' : `<p>Pusiste: <span lang="en">${esc(sayGiven(q, g))}</span></p>${d ? `<p>${esc(d)}</p>` : ''}<p>Va: <b lang="en">${esc(right(q))}</b></p>`}
       <p>${esc(q.x)}</p>
       ${others.length ? `<p>Las otras opciones no van:</p><ul>${others.map(o => `<li><span lang="en">${esc(o[0])}</span>: ${esc(o[1])}</li>`).join('')}</ul>` : ''}
@@ -105,18 +123,17 @@
   }
   function state(t) {
     const s = E.topicStats(S, t);
-    return s.mastered ? '✓ Dominado' : !s.seen ? 'Sin empezar' : `${s.ok} bien de ${s.seen} hechos, ${E.band(s.pct).toLowerCase()}`;
+    return s.mastered ? 'Dominado' : !s.seen ? 'Sin empezar' : `${s.ok} bien de ${s.seen} hechos, ${E.band(s.pct).toLowerCase()}`;
   }
   function sheet(list) {
-    const last = E.latest(S);
-    return `<ul class="sheet">${list.map(t => `<li><a href="#/topic/${t.id}">${esc(t.title)}</a><span class="oz" aria-hidden="true">${t.q.filter(q => q.pool === 'p').map(q => `<i class="${last[q.id] ? (last[q.id].ok ? 'ok' : 'bad') : ''}"></i>`).join('')}</span><span class="soft">${state(t)}</span></li>`).join('')}</ul>`;
+    return `<ul class="sheet">${list.map(t => { const s = E.topicStats(S, t); return `<li>${ring(s.ok, s.total, s.mastered)}<a href="#/topic/${t.id}">${esc(t.title)}</a><span class="soft">${state(t)}</span></li>`; }).join('')}</ul>`;
   }
   // Unidades plegables; queda abierta la primera sin terminar.
   function groups(list, body) {
     const done = t => E.topicStats(S, t).mastered, open = (list.find(t => !done(t)) || {}).unit;
     return [...new Set(list.map(t => t.unit))].map(u => {
       const l = list.filter(t => t.unit === u), m = l.filter(done).length;
-      return `<details class="unit"${u === open ? ' open' : ''}><summary><h2>${uni(u)}</h2><span class="soft">${m ? m + ' de ' : ''}${l.length} ${l.length === 1 ? 'tema' : 'temas'}${m === l.length ? ' ✓' : ''}</span></summary><div>${body(l)}</div></details>`;
+      return `<details class="unit"${u === open ? ' open' : ''}><summary>${ring(m, l.length, m === l.length)}<h2>${uni(u)}</h2><span class="soft">${m ? m + ' de ' : ''}${l.length} ${l.length === 1 ? 'tema' : 'temas'}</span></summary><div>${body(l)}</div></details>`;
     }).join('');
   }
   const table = (head, rows) => `<div class="tw" tabindex="0"><table><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
@@ -138,12 +155,12 @@
       const st = T.map(t => ({ t, s: E.topicStats(S, t) })), err = E.openErrors(S, T).slice(0, 4), h = history().slice(0, 5);
       const m = st.filter(x => x.s.mastered), pend = [...new Set(st.filter(x => !x.s.mastered).map(x => x.t.unit))];
       const seen = st.reduce((n, x) => n + x.s.seen, 0), tot = st.reduce((n, x) => n + x.s.total, 0);
-      return `<h1>Tu hoja de avance</h1>${liveBox()}
-      <section class="next"><h2>${esc(r.text)}</h2><p>${esc(r.why)}</p>${btn(r.go, fresh ? 'Empezar el diagnóstico' : 'Ir ahora', 'main')}</section>
-      <h2>Avance</h2><progress value="${seen}" max="${tot}" aria-label="Ejercicios hechos"></progress><p>Hiciste <strong>${seen}</strong> de ${tot} ejercicios. Dominás <strong>${m.length}</strong> de ${T.length} temas.${pend.length ? '' : ' No quedan unidades pendientes.'}</p>
-      ${groups(T, sheet)}<p class="soft">Marca rosa: bien. Marca gris y baja: mal. Clara: sin hacer. Un tema queda dominado con 90% o más en las dos formas, en días distintos.</p>
-      <h2>Lo que más te cuesta</h2>${err.length ? `<ul>${err.map(e => `<li><a href="#/concept/${e.topic.id}/${e.c}">${esc(e.topic.concepts[e.c].name)}</a> (${esc(e.topic.title)}): ${e.items.length} ${e.items.length === 1 ? 'error' : 'errores'}</li>`).join('')}</ul>` : '<p>No tenés errores abiertos en la práctica.</p>'}
-      <h2>Últimos resultados</h2>${h.length ? histTable(h) : '<p>Todavía no hiciste evaluaciones.</p>'}`;
+      return `<h1>Tu avance</h1>${liveBox()}
+      <section class="hero"><div><h2>${esc(r.text)}</h2><p>${esc(r.why)}</p>${btn(r.go, fresh ? 'Empezar el diagnóstico' : 'Ir ahora', 'main')}</div>${dial(st, seen, tot)}</section>
+      <h2>Temas</h2><p>Dominás <strong>${m.length}</strong> de ${T.length} temas.${pend.length ? '' : ' No quedan unidades pendientes.'}</p>
+      ${groups(T, sheet)}<p class="soft">Cada rayo del gráfico es un tema y se llena con lo que hacés. El anillo de cada tema muestra lo que tenés bien. Un tema queda dominado con 90% o más en las dos formas, en días distintos.</p>
+      <div class="two"><div><h2>Lo que más te cuesta</h2>${err.length ? `<ul class="plain">${err.map(e => `<li><a href="#/concept/${e.topic.id}/${e.c}">${esc(e.topic.concepts[e.c].name)}</a><span class="soft">${esc(e.topic.title)}: ${e.items.length} ${e.items.length === 1 ? 'error' : 'errores'}</span></li>`).join('')}</ul>` : '<p>No tenés errores abiertos en la práctica.</p>'}
+      </div><div><h2>Últimos resultados</h2>${h.length ? histTable(h) : '<p>Todavía no hiciste evaluaciones.</p>'}</div></div>`;
     },
     grammar() { return `<h1>Gramática</h1>${groups(T.filter(t => t.kind === 'grammar'), sheet)}`; },
     exercises() {
@@ -152,7 +169,7 @@
     },
     topic(id) {
       const t = byId(id); if (!t) return;
-      return `<h1>${esc(t.title)}</h1><p class="soft">${uni(t.unit)}. ${state(t)}</p>${t.lesson.replace(/<table/g, '<div class="tw" tabindex="0"><table').replace(/<\/table>/g, '</table></div>')}
+      return `<h1>${esc(t.title)}</h1><p class="soft">${uni(t.unit)}. ${state(t)}</p>${timeline(id)}${t.lesson.replace(/<table/g, '<div class="tw" tabindex="0"><table').replace(/<\/table>/g, '</table></div>')}
       <div class="acts">${btn('practice/' + id, 'Practicar', 'main')}${t.words.length ? btn('vocab/' + id, `Ver las ${t.words.length} palabras`) : ''}${btn('test/' + id, 'Evaluación')}</div>
       <h2>Explicado de otra forma</h2>${Object.keys(t.concepts).map(c => `<details><summary>${esc(t.concepts[c].name)}</summary><div>${t.concepts[c].alt}</div></details>`).join('')}
       <h2>Escribí vos</h2><p>${esc(t.prod.task)}</p><label class="f">Tu texto<textarea lang="en" maxlength="5000" data-draft="${id}">${esc(S.drafts[id] || '')}</textarea></label>
@@ -218,7 +235,7 @@
       const L = S.live; if (!L) return `<h1>No hay nada en curso</h1>${btn('', 'Ir al inicio')}`;
       const q = Q[L.ids[L.i]];
       const n = L.i + 1;
-      return `<div class="bar"><h1>Pregunta ${n} de ${L.ids.length}</h1>${L.end ? '<p class="time">Quedan <span id="clock" role="timer"></span></p>' : ''}</div>
+      return `<div class="bar"><h1 class="count">Pregunta ${n} de ${L.ids.length}</h1>${L.end ? '<p class="time">Quedan <span id="clock" role="timer"></span></p>' : ''}</div>
       <div class="nums" role="group" aria-label="Preguntas">${L.ids.map((id, i) => `<button type="button" data-act="goto" data-v="${i}" class="${L.ans[id] != null ? 'done' : ''}"${i === L.i ? ' aria-current="step"' : ''} aria-label="Pregunta ${i + 1}${L.ans[id] != null ? ', respondida' : ''}">${i + 1}</button>`).join('')}</div>
       <form id="xq">${ask(q, L.seed, L.ans[q.id])}<div class="acts">${L.i ? act('goto', 'Anterior', '', L.i - 1) : ''}<button class="${n < L.ids.length ? 'main' : ''}">${n < L.ids.length ? 'Siguiente' : 'Guardar'}</button>${act('finish', 'Entregar', n === L.ids.length ? 'main' : '')}</div></form>${act('abandon', 'Abandonar sin guardar')}`;
     },
@@ -230,7 +247,7 @@
       return `<h1>${esc(x.n)}</h1>${r.late ? '<p role="status">Se acabó el tiempo. Se entregó lo que tenías.</p>' : ''}<p class="score">${esc(r.pct)}%</p><p>${E.band(r.pct)}. ${items.length - bad.length} bien de ${items.length}.</p>
       ${hide ? '<p class="soft">Si la volvés a rendir son las mismas preguntas. Repasá primero y dejá pasar unos días.</p>' : ''}
       ${breakdown(items)}${bad.length ? `<h2>Qué repasar</h2><ul>${Object.keys(count).map(k => { const [a, c] = k.split('/'); return `<li><a href="#/concept/${k}">${esc(byId(a).concepts[c].name)}</a>: ${count[k]}</li>`; }).join('')}</ul>` : ''}
-      <h2>Respuestas</h2>${items.map((y, n) => { const q = Q[y.id]; return `<details${y.ok ? '' : ' open'}><summary>${n + 1}. ${y.ok ? '✓ Bien' : '✗ Mal'}</summary><div>${q.lead ? `<p lang="en">${esc(q.lead)}</p>` : ''}<p class="q" lang="${q.t === 'tr' || q.t === 'match' ? 'es' : 'en'}">${gapped(q.q)}</p>${q.key ? `<p class="key">${esc(q.key)}</p>` : ''}${explain(q, y.g, !!y.ok)}</div></details>`; }).join('')}<div class="acts">${btn('', 'Ir al inicio', 'main')}</div>`;
+      <h2>Respuestas</h2>${items.map((y, n) => { const q = Q[y.id]; return `<details${y.ok ? '' : ' open'}><summary>${n + 1}. ${verdict(y.ok, 'Bien', 'Mal')}</summary><div>${q.lead ? `<p lang="en">${esc(q.lead)}</p>` : ''}<p class="q" lang="${q.t === 'tr' || q.t === 'match' ? 'es' : 'en'}">${gapped(q.q)}</p>${q.key ? `<p class="key">${esc(q.key)}</p>` : ''}${explain(q, y.g, !!y.ok)}</div></details>`; }).join('')}<div class="acts">${btn('', 'Ir al inicio', 'main')}</div>`;
     },
     progress() {
       const last = Object.values(E.latest(S)).filter(r => Q[r.id]), h = history();
@@ -263,7 +280,7 @@
     const q = P.qs[P.i];
     if (!q) return `<h1>Terminaste</h1><p class="score">${P.ok} de ${P.qs.length}</p><p>${P.ok < P.qs.length ? 'Lo que fallaste vuelve mañana en el repaso.' : 'Todas bien.'}</p><div class="acts">${btn('', 'Ver qué sigue', 'main')}${P.topic ? btn('topic/' + P.topic, 'Volver al tema') : ''}${P.ok < P.qs.length ? btn('mistakes', 'Ver errores') : ''}</div>`;
     const d = P.done;
-    return `<p class="soft">${esc(P.title)}. Nivel ${q.l}: ${LEVELS[q.l].toLowerCase()}. ${TYPES[q.t]}.</p><h1>Ejercicio ${P.i + 1} de ${P.qs.length}</h1>
+    return `${steps(P.i + !!d, P.qs.length)}<p class="soft">${esc(P.title)}. Nivel ${q.l}: ${LEVELS[q.l].toLowerCase()}. ${TYPES[q.t]}.</p><h1 class="count">Ejercicio ${P.i + 1} de ${P.qs.length}</h1>
     <form id="pq">${ask(q, P.seed, d && d.g, !!d)}<p id="msg" role="alert"></p>${d ? '' : '<button class="main">Comprobar</button>'}</form>
     ${d ? `<div id="fb" tabindex="-1" role="status">${explain(q, d.g, d.ok)}</div><div class="acts">${act('next', P.i + 1 < P.qs.length ? 'Siguiente' : 'Terminar', 'main')}</div>` : ''}`;
   }
@@ -273,15 +290,15 @@
     const w = C.list[C.i];
     if (!C.list.length) return `<h1>Tarjetas</h1><p>No hay palabras para hoy.</p>${btn('vocab', 'Ver vocabulario')}`;
     if (!w) return `<h1>Terminaste las tarjetas</h1><p>Sabías ${C.ok} de ${C.list.length}.</p>${btn('', 'Ver qué sigue', 'main')}`;
-    return `<h1>Tarjeta ${C.i + 1} de ${C.list.length}</h1><button type="button" class="card" data-act="flip">${C.flip ? `<span>${esc(w.es)}</span><small lang="en">${esc(w.ex)}</small><small>${esc(w.exes)}</small>` : `<span lang="en">${esc(w.en)}</span><small>${esc(w.ipa)}</small><small>Tocá para ver la traducción</small>`}</button>
+    return `${steps(C.i, C.list.length)}<h1 class="count">Tarjeta ${C.i + 1} de ${C.list.length}</h1><button type="button" class="card" data-act="flip">${C.flip ? `<span>${esc(w.es)}</span><small lang="en">${esc(w.ex)}</small><small>${esc(w.exes)}</small>` : `<span lang="en">${esc(w.en)}</span><small>${esc(w.ipa)}</small><small>Tocá para ver la traducción</small>`}</button>
     <div class="acts">${say(w.en)}${C.flip ? act('know', 'No la sabía', '', 0) + act('know', 'La sabía', 'main', 1) : ''}</div>`;
   }
   function wordQ() {
     const w = C.list[C.i];
     if (!w) return `<h1>Resultado</h1><p class="score">${pctOf(C.ok, C.list.length)}%</p><p>${E.band(pctOf(C.ok, C.list.length))}. ${C.ok} bien de ${C.list.length}.</p>${btn('vocab', 'Volver a vocabulario', 'main')}`;
-    return `<h1>Palabra ${C.i + 1} de ${C.list.length}</h1><p class="q">${esc(w.es)}</p><p class="soft">${esc(w.cls)}. Empieza con "${esc(w.en[0])}" y tiene ${w.en.length} caracteres.</p>
+    return `${steps(C.i, C.list.length)}<h1 class="count">Palabra ${C.i + 1} de ${C.list.length}</h1><p class="q">${esc(w.es)}</p><p class="soft">${esc(w.cls)}. Empieza con "${esc(w.en[0])}" y tiene ${w.en.length} caracteres.</p>
     <form id="wq"><label class="f">En inglés<input type="text" name="g" lang="en" maxlength="80" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"${C.done ? ` disabled value="${esc(C.done.g)}"` : ''}></label>${C.done ? '' : '<button class="main">Comprobar</button>'}</form>
-    ${C.done ? `<div id="fb" tabindex="-1" role="status"><div class="fb ${C.done.ok ? 'good' : ''}"><p><strong class="v">${C.done.ok ? '✓ Correcto' : '✗ Incorrecto'}</strong></p><p><b lang="en">${esc(w.en)}</b> ${esc(w.ipa)}</p><p lang="en">${esc(w.ex)}</p><p>${esc(w.note)}</p></div></div><div class="acts">${act('nextWord', 'Siguiente', 'main')}</div>` : ''}`;
+    ${C.done ? `<div id="fb" tabindex="-1" role="status"><div class="fb ${C.done.ok ? 'good' : ''}"><p>${verdict(C.done.ok, 'Correcto', 'Incorrecto')}</p><p><b lang="en">${esc(w.en)}</b> ${esc(w.ipa)}</p><p lang="en">${esc(w.ex)}</p><p>${esc(w.note)}</p></div></div><div class="acts">${act('nextWord', 'Siguiente', 'main')}</div>` : ''}`;
   }
   function filterWords() {
     const f = document.getElementById('filters'); if (!f) return;
@@ -336,6 +353,7 @@
   const go = r => { const h = '#/' + r; if (location.hash === h) render(); else location.hash = h; };
   function show(html, focus) {
     main.innerHTML = html;
+    main.classList.toggle('read', /^#\/(topic|concept)\//.test(location.hash));
     const h = main.querySelector(focus || 'h1');
     document.title = (main.querySelector('h1') || { textContent: '' }).textContent + ' | Inglés B2 First';
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: !focus }); }
@@ -374,6 +392,20 @@
   });
   document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });
   menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(nav.classList.toggle('open'))));
+  const root = document.documentElement, themeBtn = document.getElementById('theme');
+  function theme(t) {
+    root.dataset.theme = t;
+    themeBtn.querySelector('span').textContent = t === 'dark' ? 'Claro' : 'Oscuro';
+    themeBtn.setAttribute('aria-label', t === 'dark' ? 'Claro: cambiar a modo claro' : 'Oscuro: cambiar a modo oscuro');
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--page').trim();
+  }
+  theme(root.dataset.theme);
+  const flipTheme = () => {
+    const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(KEY + '-tema', t); } catch (e) { /* queda solo para esta visita */ }
+    theme(t);
+  };
+  themeBtn.addEventListener('click', () => document.startViewTransition ? document.startViewTransition(flipTheme) : flipTheme());
   document.addEventListener('submit', e => {
     e.preventDefault();
     if (e.target.id === 'pq') {
@@ -405,6 +437,7 @@
     }, () => warn('No pude leer el archivo. No cambié nada.'));
   });
   addEventListener('storage', e => {
+    if (e.key === KEY + '-tema' && e.newValue) theme(e.newValue === 'dark' ? 'dark' : 'light');
     if (e.key !== KEY) return;
     S = load(); if (!P && !C && !(S.live && document.getElementById('xq'))) render();
   });
