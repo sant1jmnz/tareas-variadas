@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const E = window.Engine, T = window.TOPICS, KEY = 'ingles-b2';
+  const E = window.Engine, T = window.TOPICS, KEY = 'ingles-b2'; // no renombrar: borraría el avance guardado
   const main = document.getElementById('main'), nav = document.getElementById('nav'), menu = document.getElementById('menu'), notice = document.getElementById('notice');
   const Q = {}; T.forEach(t => t.q.forEach(q => { Q[q.id] = q; }));
   const uni = u => u === 15 ? 'Extras' : 'Unidad ' + u;
@@ -380,7 +380,7 @@
     nextWord() { C.i++; C.done = null; if (C.i === C.list.length) { S.other.push({ kind: 'words', d: Date.now(), pct: pctOf(C.ok, C.list.length), items: [] }); save(); } show(wordQ()); },
     export() {
       const u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })), a = document.createElement('a');
-      a.href = u; a.download = 'ingles-b2-respaldo.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+      a.href = u; a.download = 'abby-respaldo.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
     },
     resetTests() { if (confirm('Se borran las notas de evaluaciones y simulacros. No se puede deshacer. ¿Borrar?')) { S.tests = []; S.mocks = []; S.live = null; S.log = S.log.filter(r => !Q[r.id] || Q[r.id].pool === 'p'); save(); go(''); } },
     resetAll() { if (confirm('Se borra todo el avance y no se puede deshacer. ¿Borrar?')) { S = blank(); save(); go(''); } }

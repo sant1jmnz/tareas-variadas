@@ -1,14 +1,15 @@
 # Inglés B2 First: estado
 
-Sin dependencias. Abrir `index.html` o correr `node ingles-b2/test.js`.
+Sin dependencias. Abrir `index.html` o correr `node abby/test.js`.
 
 ## Hecho
 - Los 43 temas acordados: 1333 preguntas y 192 palabras.
 - Diagnóstico de 43 preguntas (una por tema). Tres simulacros de 86 preguntas, 104 minutos. Repaso final de 20.
 - Releídas las preguntas y corregidas las flojas.
 - Probado en navegador: unas 590 rutas por pasada, a 375 y 1280 px, en claro y oscuro: sin desbordes, sin errores, contraste 4.5 o más. Antes del rediseño sobrio: Diagnóstico, repaso final y tres simulacros recorridos y entregados en blanco.
-- Rediseño con la paleta SWAG II de Santi: #F7B3C1, #FCE3E8, #F4A0B2, #B94F70, #71364F, #FFF8F5, #49333B, blanco. Letra Schibsted Grotesk. Sobrio, sin ilustraciones: los SVG solo informan (avance, dominio, líneas de tiempo). Sin publicar todavía.
+- Rediseño con la paleta SWAG II de Santi: #F7B3C1, #FCE3E8, #F4A0B2, #B94F70, #71364F, #FFF8F5, #49333B, blanco. Letra Schibsted Grotesk. Sobrio, sin ilustraciones: los SVG solo informan (avance, dominio, líneas de tiempo).
 - Modo oscuro azul y celeste, sin rosa. Sigue al sistema; el botón del encabezado lo cambia y se guarda en `ingles-b2-tema`, aparte del avance.
+- Carpeta renombrada de `ingles-b2` a `abby`. `ingles-b2/index.html` redirige y no se lista en la portada. Las claves de guardado siguen en `ingles-b2` para no perder avance.
 
 ## Falta
 - Publicado en `claude/adoring-hopper-9jplc7` (GitHub Pages).

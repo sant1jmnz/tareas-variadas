@@ -1,4 +1,4 @@
-// Correr: node ingles-b2/test.js
+// Correr: node abby/test.js
 'use strict';
 const assert = require('assert');
 const E = require('./engine.js');

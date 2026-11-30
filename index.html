@@ -14,14 +14,14 @@ a:hover{border-color:#888}
 <h1>Tareas variadas</h1>
 <div id="lista">
 <!-- respaldo si falla la API -->
-<a href="ingles/">ingles</a><a href="mysql/">mysql</a><a href="berea/">berea</a><a href="dermalia-pitch/">dermalia-pitch</a>
+<a href="abby/">abby</a><a href="ingles/">ingles</a><a href="mysql/">mysql</a><a href="berea/">berea</a><a href="dermalia-pitch/">dermalia-pitch</a>
 </div>
 <script>
 // Lista sola cada carpeta que tenga index.html (rama publicada por Pages)
 fetch('https://api.github.com/repos/sant1jmnz/tareas-variadas/git/trees/claude/adoring-hopper-9jplc7?recursive=1')
   .then(r => r.json())
   .then(d => {
-    const dirs = d.tree.map(f => f.path).filter(p => /^[^/]+\/index\.html$/.test(p)).map(p => p.split('/')[0]).sort();
+    const dirs = d.tree.map(f => f.path).filter(p => /^[^/]+\/index\.html$/.test(p)).map(p => p.split('/')[0]).filter(n => n !== 'ingles-b2').sort();
     if (dirs.length) document.getElementById('lista').innerHTML = dirs.map(n => `<a href="${n}/">${n}</a>`).join('');
   }).catch(() => {});
 </script>
