@@ -127,6 +127,9 @@ figcaption{font-size:14px;color:var(--mute);margin-top:6px}
 details.ans{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--bg)}
 details.ans summary{cursor:pointer;padding:11px 16px;font-weight:600}
 details.ans>div{padding:0 16px 8px}
+pre.qcode{padding:14px 16px;margin:6px 0 10px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.opts.mono button{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}
+.blk>.chk{margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -157,6 +160,8 @@ details.ans>div{padding:0 16px 8px}
   <li class="sp" data-id="b5"><span class="t">5</span><div><a href="#b5">Reglas del negocio</a><span class="sptag">SP</span><span class="pill ahora">SIGUE</span><small>Cirugías y evaluación previa, cupones, tarjetas de regalo, login, avisos</small></div><span class="m">14 preguntas</span></li>
   <li data-id="b6"><span class="t">6</span><div><a href="#b6">Reportes, auditoría y tuning</a><span class="pill ahora">SIGUE</span><small>Los 8 reportes, el de auditoría y Caracol contra Cheetah</small></div><span class="m">13 preguntas</span></li>
   <li class="sp" data-id="b7"><span class="t">7</span><div><a href="#b7">Pruebas y defensa</a><span class="sptag">SP</span><span class="pill ahora">SIGUE</span><small>Los 4 casos, las preguntas difíciles y los puntos débiles que te pueden marcar</small></div><span class="m">13 preguntas</span></li>
+  <li class="sp" data-id="b8"><span class="t">8</span><div><a href="#b8">Práctica: CALL y SELECT</a><span class="sptag">SP</span><span class="pill ahora">SIGUE</span><small>Elegí el CALL o el SELECT correcto y predecí qué devuelve</small></div><span class="m">27 preguntas</span></li>
+  <li class="sp" data-id="b9"><span class="t">9</span><div><a href="#b9">Práctica en MySQL real</a><span class="sptag">SP</span><span class="pill ahora">SIGUE</span><small>12 pasos para copiar, correr en Workbench y comparar con el resultado esperado</small></div><span class="m">en Workbench</span></li>
  </ol>
 </div>
 
@@ -171,6 +176,8 @@ details.ans>div{padding:0 16px 8px}
   <a href="#b5" class="sp">5 · Reglas</a>
   <a href="#b6">6 · Reportes</a>
   <a href="#b7" class="sp">7 · Defensa</a>
+  <a href="#b8" class="sp">8 · CALL y SELECT</a>
+  <a href="#b9" class="sp">9 · MySQL real</a>
  </div>
 </nav>
 
@@ -660,6 +667,251 @@ CALL pagos.sp_reporte_ingresos_sena('2026-09-01', '2026-11-30');</code></pre>
  <div class="quiz" data-q="b7"></div>
 </section>
 
+<!-- ===================== B8 ===================== -->
+<section class="blk" id="b8" data-sp>
+ <div class="bh"><div><span class="when">Bloque 8 · práctica</span><h2>8 · Práctica: llamar SP y hacer SELECT</h2></div><label class="chk"><input type="checkbox" data-done="b8"> Terminé</label></div>
+ <p>En la defensa te pueden pedir que muestres un SP funcionando o que saques un dato con un SELECT. Acá se practica reconocer el CALL o el SELECT correcto y predecir qué devuelve. Todo es multiple choice.</p>
+
+ <h3>Cómo se llama un SP</h3>
+<pre><code>CALL schema.nombre_del_sp(param1, param2, ...);</code></pre>
+ <ul>
+  <li><b>Con el schema adelante</b> (<code>agenda.sp_alta_turno</code>). Sin schema y sin <code>USE</code>: <code>ERROR 1046 No database selected</code>.</li>
+  <li><b>Todos los parámetros, en orden</b>. MySQL no tiene parámetros opcionales: si sobra uno, va <code>NULL</code>. Si falta uno: <code>ERROR 1318 Incorrect number of arguments</code>.</li>
+  <li><b>Textos y fechas entre comillas simples</b>: <code>'gestion'</code>, <code>'2026-11-24'</code>, <code>'2026-11-24 09:00:00'</code>. Los números y <code>NULL</code> van sin comillas.</li>
+  <li>Si el nombre está mal escrito: <code>ERROR 1305 PROCEDURE … does not exist</code>.</li>
+  <li>Es <code>CALL</code>, no <code>EXEC</code> (eso es de SQL Server).</li>
+ </ul>
+
+ <h3>Los parámetros de los SP más usados</h3>
+ <div class="scroll"><table>
+  <tr><th>SP</th><th>Parámetros, en orden</th></tr>
+  <tr><td><code>seguridad.sp_login</code></td><td>usuario, password, ip, origen</td></tr>
+  <tr><td><code>personas.sp_alta_paciente</code></td><td>dni, nombre, apellido, fecha_nacimiento, email, telefono, origen, id_usuario</td></tr>
+  <tr><td><code>agenda.sp_horarios_libres</code></td><td>fecha, protocolo1, protocolo2, protocolo3, id_profesional</td></tr>
+  <tr><td><code>agenda.sp_alta_turno</code></td><td>id_paciente, id_profesional, inicio, protocolo1, protocolo2, protocolo3, origen, id_usuario, codigo_cupon, id_cirugia_consulta</td></tr>
+  <tr><td><code>pagos.sp_registrar_sena</code></td><td>id_turno, medio_pago, codigo_tarjeta, id_usuario, origen, codigo_operacion</td></tr>
+  <tr><td><code>agenda.sp_cancelar_turno</code></td><td>id_turno, id_usuario, origen</td></tr>
+  <tr><td><code>agenda.sp_marcar_turno</code></td><td>id_turno, estado ('realizado' o 'ausente'), id_usuario, origen</td></tr>
+  <tr><td><code>agenda.sp_buscar_turnos</code></td><td>texto (DNI, teléfono, nombre o apellido), solo_vigentes (0 o 1)</td></tr>
+  <tr><td><code>clinica.sp_listar_protocolos</code></td><td>texto, id_categoria, incluir_bajas</td></tr>
+  <tr><td><code>personas.sp_profesionales_para_protocolos</code></td><td>protocolo1, protocolo2, protocolo3</td></tr>
+  <tr><td>Reportes</td><td>desde, hasta (+ un filtro en algunos: id_profesional, agrupar, limite)</td></tr>
+  <tr><td><code>auditoria.sp_reporte_auditoria</code></td><td>desde, hasta, tipo_evento, id_usuario, id_paciente, exitoso, origen</td></tr>
+ </table></div>
+ <p>Para ver los parámetros de cualquier SP en tu MySQL: <code>SHOW CREATE PROCEDURE agenda.sp_alta_turno;</code></p>
+
+ <div class="quiz" data-q="b8c"></div>
+
+ <h3>Recordatorio para los SELECT</h3>
+ <ul>
+  <li>Tablas con schema (<code>agenda.Turno</code>); sin schema y sin <code>USE</code>: <code>ERROR 1046</code>.</li>
+  <li>Toda columna del SELECT que no esté dentro de un agregado tiene que estar en el <code>GROUP BY</code>; si no, MySQL 8 da <code>ERROR 1055</code> (modo <code>ONLY_FULL_GROUP_BY</code>).</li>
+  <li><code>= NULL</code> nunca es verdadero: se usa <code>IS NULL</code>.</li>
+ </ul>
+
+ <div class="quiz" data-q="b8s"></div>
+</section>
+
+<!-- ===================== B9 ===================== -->
+<section class="blk" id="b9" data-sp>
+ <div class="bh"><div><span class="when">Bloque 9 · en tu MySQL</span><h2>9 · Práctica en MySQL real</h2></div><label class="chk"><input type="checkbox" data-done="b9"> Terminé</label></div>
+ <p>Para hacer en Workbench (o la consola) con tu base. No hay que escribir nada: copiás cada paso con el botón <b>Copiar</b>, lo corrés con el rayo ⚡ y comparás con <b>"Lo que tenés que ver"</b>. Antes de abrir la respuesta, intentá adivinar el resultado: eso es lo que te van a preguntar.</p>
+ <div class="note"><b>Importante:</b><br>
+ · Los números (turno 151, pago 146…) coinciden si la base está <b>recién cargada</b>. Si ya probaste cosas, primero volvé a correr <a href="sql/03_ModeloSQL.sql" download>03</a> → <a href="sql/04_DatosSQL.sql" download>04</a> → <a href="sql/05_Backend.sql" download>05</a>.<br>
+ · Hacé todos los pasos <b>en la misma pestaña de Workbench</b>: <code>@ahora_simulado</code> es una variable de sesión y cada pestaña es una conexión distinta. Si Workbench se reconecta, volvé a correr el paso 0.<br>
+ · Para correr un solo bloque: seleccionalo y usá el rayo ⚡ (o Ctrl+Shift+Enter). Cada CALL abre su propia pestaña de resultados abajo.</div>
+
+ <h3>Paso 0 · Preparar la sesión</h3>
+<pre><code>SET NAMES utf8mb4;                           -- que las tildes se vean bien
+SET @ahora_simulado = '2026-11-20 10:00:00'; -- el "ahora" de los SP</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div><p>Dos líneas en verde en "Output" con <code>0 row(s) affected</code>. Desde acá, para los SP hoy es 20/11/2026 a las 10:00.</p></div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab0"> Hecho</label>
+
+ <h3>Paso 1 · ¿Cargó bien?</h3>
+<pre><code>SELECT (SELECT COUNT(*) FROM agenda.Turno)       AS turnos,
+       (SELECT COUNT(*) FROM personas.Paciente)  AS pacientes,
+       (SELECT COUNT(*) FROM auditoria.Log)      AS logs;</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div><p class="res">turnos 150 · pacientes 60 · logs 0</p><p>El log está vacío porque solo lo llenan los SP (consigna 4c). Si te da más de 0, la base no está recién cargada.</p></div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab1"> Hecho</label>
+
+ <h3>Paso 2 · SELECT sobre tu base</h3>
+<pre><code>-- a) Turnos por estado
+SELECT e.nombre AS estado, COUNT(*) AS turnos
+FROM agenda.Turno AS t
+INNER JOIN agenda.EstadoTurno AS e ON e.id_estado_turno = t.id_estado_turno
+GROUP BY e.nombre
+ORDER BY turnos DESC;
+
+-- b) Pacientes que nunca sacaron turno (LEFT JOIN + IS NULL)
+SELECT p.dni, p.apellido, p.nombre
+FROM personas.Paciente AS p
+LEFT JOIN agenda.Turno AS t ON t.id_paciente = p.id_paciente
+WHERE t.id_turno IS NULL
+ORDER BY p.apellido;
+
+-- c) Precio final y seña de los turnos 1 y 2 (vista)
+SELECT id_turno, precio_final, sena
+FROM agenda.PrecioTurno
+WHERE id_turno IN (1, 2);
+
+-- d) Profesionales que hacen Rinoplastia (protocolo 26)
+SELECT p.apellido, p.nombre
+FROM clinica.ProfesionalProtocolo AS pp
+INNER JOIN personas.Profesional AS p ON p.id_profesional = pp.id_profesional
+WHERE pp.id_protocolo = 26
+ORDER BY p.apellido;</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p class="res">a) realizado 75 · confirmado 39 · cancelado 20 · ausente 11 · pendiente 5</p>
+  <p class="res">b) 9 filas: Aguirre, Blanco, Giménez, Luna, Peralta, Pérez, Ruiz, Sánchez, Torres</p>
+  <p class="res">c) turno 1: 80000.00 · 24000 &nbsp;|&nbsp; turno 2: 4500000.00 · 1800000</p>
+  <p>El turno 2 es una Rinoplastia: la seña es del 40 % (Cirugías); el 1, del 30 %.</p>
+  <p class="res">d) Escobar Tomás · Palacios Silvia · Quiroz Elena</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab2"> Hecho</label>
+
+ <h3>Paso 3 · CALL de consulta</h3>
+<pre><code>CALL agenda.sp_buscar_turnos('34800692', 0);   -- todos los turnos del DNI 34800692
+CALL agenda.sp_buscar_turnos('34800692', 1);   -- solo los vigentes
+CALL agenda.sp_buscar_turnos('ab', 0);         -- texto de menos de 3 letras
+CALL clinica.sp_listar_protocolos(NULL, 4, 0); -- protocolos de la categoría 4
+CALL agenda.sp_horarios_libres('2026-11-24', 1, NULL, NULL, 1);  -- Limpieza facial con Marino</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p class="res">1) 7 turnos de Nicolás Bravo, del más nuevo al más viejo</p>
+  <p class="res">2) 1 turno: el 43, confirmado, 26/11 14:00 con Quiroga (es el único pendiente o confirmado en el futuro)</p>
+  <p class="res">3) 0 filas, sin error (caso "nulos y límites")</p>
+  <p class="res">4) Las 7 cirugías, con su seña al 40 % (Rinoplastia 4.500.000 → 1.800.000)</p>
+  <p class="res">5) 7 horarios de Marino: 9:00, 9:30, 10:00, 10:30, 11:00, 11:30 y 12:00</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab3"> Hecho</label>
+
+ <h3>Paso 4 · Login y el log</h3>
+<pre><code>CALL seguridad.sp_login('admin', 'dermalia2026', '127.0.0.1', 'gestion');
+CALL seguridad.sp_login('admin', 'otra', '127.0.0.1', 'gestion');
+CALL auditoria.sp_reporte_auditoria('2026-11-20', '2026-11-20', NULL, NULL, NULL, NULL, NULL);</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p class="res">OK · 0 · Ingreso correcto · id 1 · dato administrador</p>
+  <p class="res">ERROR · 52011 · Usuario o contraseña incorrectos</p>
+  <p class="res">Auditoría: 2 filas, inicio_sesion (exitoso 1) e intento_fallido (exitoso 0, "Contraseña incorrecta"), las dos con fecha 2026-11-20 10:00 (el reloj simulado) e IP 127.0.0.1</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab4"> Hecho</label>
+
+ <h3>Paso 5 · Un turno de punta a punta</h3>
+<pre><code>-- Alta: Candela Aguirre (38) con Marino (1), Limpieza facial (1), lo carga recepcion1 (2)
+CALL agenda.sp_alta_turno(38, 1, '2026-11-24 09:00:00', 1, NULL, NULL, 'gestion', 2, NULL, NULL);
+
+SELECT id_turno, paciente, profesional, estado, precio_final, sena, estado_sena
+FROM agenda.DetalleTurno
+WHERE id_turno = 151;
+
+-- Seña en efectivo
+CALL pagos.sp_registrar_sena(151, 'efectivo', NULL, 2, 'gestion', NULL);
+
+SELECT id_turno, estado, estado_sena, codigo_operacion
+FROM agenda.DetalleTurno
+WHERE id_turno = 151;
+
+-- Los avisos que generó
+SELECT n.fecha_programada, tn.nombre AS tipo, n.mensaje
+FROM notificaciones.Notificacion AS n
+INNER JOIN notificaciones.TipoNotificacion AS tn ON tn.id_tipo_notificacion = n.id_tipo_notificacion
+WHERE n.id_turno = 151;</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p class="res">Alta: OK · Turno agendado · id 151 · valor 27000 · dato 90000.00</p>
+  <p class="res">Detalle: Aguirre · Marino · pendiente · 90000.00 · 27000 · sin seña</p>
+  <p class="res">Seña: OK · Seña registrada, turno confirmado · id 146 · valor 27000.00 · dato 2026112000151</p>
+  <p class="res">Detalle: confirmado · pagada · 2026112000151</p>
+  <p class="res">Avisos: confirmación (20/11 10:00) y recordatorio de turno (23/11 9:00, 24 h antes)</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab5"> Hecho</label>
+
+ <h3>Paso 6 · Romper reglas a propósito</h3>
+<pre><code>CALL agenda.sp_alta_turno(38, 1, '2026-11-24 09:30:00', 70, NULL, NULL, 'gestion', 2, NULL, NULL); -- protocolo 70
+CALL agenda.sp_alta_turno(38, 6, '2026-11-24 09:30:00', 1, NULL, NULL, 'gestion', 2, NULL, NULL);  -- otro profesional, misma hora
+CALL agenda.sp_alta_turno(38, 1, '2026-11-24 07:00:00', 1, NULL, NULL, 'gestion', 2, NULL, NULL);  -- 7 de la mañana</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p class="res">1) ERROR 52075 · Algún protocolo no existe (gana aunque el horario también choque: las reglas se miran en orden)</p>
+  <p class="res">2) ERROR 52082 · La paciente ya tiene un turno en ese horario</p>
+  <p class="res">3) ERROR 52080 · Fuera de la disponibilidad del profesional</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab6"> Hecho</label>
+
+ <h3>Paso 7 · La regla de las 24 horas</h3>
+<pre><code>-- Faltan 4 días: se devuelve la seña
+CALL agenda.sp_cancelar_turno(151, 2, 'gestion');
+
+-- Otro turno igual, pagado con tarjeta
+CALL agenda.sp_alta_turno(38, 1, '2026-11-24 09:00:00', 1, NULL, NULL, 'gestion', 2, NULL, NULL);
+CALL pagos.sp_registrar_sena(152, 'tarjeta', NULL, 2, 'gestion', NULL);
+
+-- Adelantamos el reloj: faltan menos de 24 h
+SET @ahora_simulado = '2026-11-23 12:00:00';
+CALL agenda.sp_cancelar_turno(152, 2, 'gestion');
+SET @ahora_simulado = '2026-11-20 10:00:00';   -- volvemos el reloj</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p class="res">Cancelar 151: OK · Turno cancelado · valor 27000.00 · dato reembolsada</p>
+  <p class="res">Alta: OK · id 152 (el horario de las 9 quedó libre porque el 151 está cancelado) · Seña: OK · id 147</p>
+  <p class="res">Cancelar 152: OK · Turno cancelado · valor 0.00 · dato retenida</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab7"> Hecho</label>
+
+ <h3>Paso 8 · Todo quedó en el log</h3>
+<pre><code>-- Todo lo de la paciente 38
+CALL auditoria.sp_reporte_auditoria('2026-11-20', '2026-11-23', NULL, NULL, 38, NULL, NULL);
+-- Solo lo que falló
+CALL auditoria.sp_reporte_auditoria('2026-11-20', '2026-11-23', NULL, NULL, NULL, 0, NULL);</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p class="res">Paciente 38: 11 filas: alta_turno, pago_registrado, 3 × turno_rechazado, reembolso, cancelacion_turno, alta_turno, pago_registrado, retencion, cancelacion_turno</p>
+  <p class="res">Fallos: 4 filas: el intento_fallido del paso 4 y los 3 turno_rechazado</p>
+  <p>Fijate en <code>valor_anterior</code> → <code>valor_nuevo</code> (confirmado → cancelado, estado=pagada → estado=reembolsada) y en que la retención quedó con fecha 23/11: es el reloj simulado.</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab8"> Hecho</label>
+
+ <h3>Paso 9 · Reportes y tuning</h3>
+<pre><code>CALL pagos.sp_reporte_ingresos_sena('2026-11-01', '2026-11-30');
+CALL pagos.sp_reporte_ingresos_sena_tuneado('2026-11-01', '2026-11-30');
+CALL clinica.sp_reporte_protocolos_mas_pedidos('2026-09-01', '2026-11-30', 3);
+CALL agenda.sp_reporte_ocupacion_profesional('2026-11-01', '2026-11-30');
+CALL pagos.sp_reporte_ingresos_sena(NULL, NULL);</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p>Con la base recién cargada (sin los pasos 5 a 7) los dos primeros dan <b>las mismas 4 filas</b> (efectivo, tarjeta, tarjeta de regalo, transferencia de 2026-11). Si hiciste los pasos anteriores, cambian un poco por las señas nuevas, pero <b>siguen siendo iguales entre sí</b>: es el caso 4 (consistencia) del tuning.</p>
+  <p class="res">Ranking: 1 Consulta prequirúrgica (18 pedidos) · 2 Mesoterapia facial (11) · 3 Depilación láser zona chica (9)</p>
+  <p class="res">Ocupación: una fila por profesional, ordenada de mayor a menor (primero Vidal, ~11 %)</p>
+  <p class="res">Fechas NULL: 0 filas, sin error</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab9"> Hecho</label>
+
+ <h3>Paso 10 · Errores de MySQL (no de tus reglas)</h3>
+<pre><code>CALL agenda.sp_cancelar_turno(5);              -- faltan parámetros
+CALL agenda.sp_cancelar_turnos(5, 2, 'gestion'); -- nombre mal escrito
+SELECT e.nombre, t.id_turno, COUNT(*)
+FROM agenda.Turno AS t
+INNER JOIN agenda.EstadoTurno AS e ON e.id_estado_turno = t.id_estado_turno
+GROUP BY e.nombre;                             -- columna fuera del GROUP BY</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p class="res">Error Code: 1318. Incorrect number of arguments for PROCEDURE agenda.sp_cancelar_turno; expected 3, got 1</p>
+  <p class="res">Error Code: 1305. PROCEDURE agenda.sp_cancelar_turnos does not exist</p>
+  <p class="res">Error Code: 1055. Expression #2 of SELECT list is not in GROUP BY clause…</p>
+  <p>Estos aparecen en rojo en "Output" y cortan el script. Los 52xxx de tus reglas, en cambio, salen como una fila normal con <code>estado = 'ERROR'</code>.</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab10"> Hecho</label>
+
+ <h3>Paso 11 (extra) · Ver el punto débil del log con tus ojos</h3>
+ <p>Volvé a cargar 03 → 04 → 05 y, en una pestaña nueva:</p>
+<pre><code>SET @ahora_simulado = '2026-11-20 10:00:00';
+CALL agenda.sp_alta_turno(38, 1, '2026-11-24 07:00:00', 1, NULL, NULL, 'gestion', 2, NULL, NULL);
+SELECT COUNT(*) AS logs FROM auditoria.Log;</code></pre>
+ <p>Después cerrá la conexión (menú <b>Query → Reconnect to Server</b>) y corré de nuevo solo esto:</p>
+<pre><code>SELECT COUNT(*) AS logs FROM auditoria.Log;</code></pre>
+ <details class="ans"><summary>Lo que tenés que ver</summary><div>
+  <p class="res">Antes de reconectar: logs 1 · después: logs 0</p>
+  <p>El <code>turno_rechazado</code> quedó dentro de la transacción que abrió <code>START TRANSACTION</code> y nunca se confirmó. Al cortarse la conexión, MySQL la deshizo. En el paso 8 no pasó porque el siguiente SP que hizo <code>COMMIT</code> en la misma sesión lo confirmó de rebote. Ese es el punto débil 1 del bloque 7.</p>
+ </div></details>
+ <label class="chk"><input type="checkbox" data-mem="lab11"> Hecho</label>
+
+ <h3>Al terminar</h3>
+ <p>Para dejar la base como estaba, corré de nuevo <b>03 → 04 → 05</b>.</p>
+</section>
+
 </main>
 
 <footer class="wrap">
@@ -775,6 +1027,37 @@ b7:[
 {q:"Te preguntan por qué el Log tiene 0 filas después de cargar los datos.",o:["Porque falló el script","Porque la consigna 4c pide que se llene solo con la ejecución de los SP, no a mano","Porque se borra al reiniciar","Porque está en otro schema"],a:1,e:"El 07_actividad_con_sps.sql simula una semana con CALLs y deja 247 filas."},
 {q:"¿Qué pasa con @ahora_simulado en producción?",o:["Hay que definirla siempre","Nadie la define, vale NULL y COALESCE usa NOW()","Rompe los SP","Se guarda en la base"],a:1,e:"Solo la usan las pruebas y el 07."},
 {q:"Un SP devuelve estado 'ERROR' con código 3819. ¿Qué significa?",o:["Una regla del negocio 52xxx","Un error de MySQL atrapado por el EXIT HANDLER: violación de un CHECK","Que el SP no existe","Un warning"],a:1,e:"Los 52xxx son reglas propias; los otros números vienen de MySQL vía GET DIAGNOSTICS."}
+],
+b8c:[
+{q:"Recepcion1 (id 2) cancela el turno 47 desde Gestión. ¿Cuál es el CALL correcto?",o:["CALL agenda.sp_cancelar_turno(47, 2, 'gestion');","CALL agenda.sp_cancelar_turno(2, 47, 'gestion');","EXEC agenda.sp_cancelar_turno 47, 2, 'gestion';","CALL agenda.sp_cancelar_turno(47);"],a:0,m:1,e:"El orden es (id_turno, id_usuario, origen). EXEC es de SQL Server."},
+{q:"¿Qué pasa con este CALL?",c:"CALL agenda.sp_cancelar_turno(47);",o:["Cancela el turno 47 con usuario NULL","ERROR 1318: Incorrect number of arguments (espera 3)","Devuelve la fila ERROR 52120","No hace nada"],a:1,e:"MySQL no tiene parámetros opcionales: van todos, y el que sobra se pasa como NULL."},
+{q:"Sin haber hecho USE, corrés esto. ¿Qué pasa?",c:"CALL sp_login('admin', 'dermalia2026', '127.0.0.1', 'gestion');",o:["Funciona igual","ERROR 1046: No database selected","ERROR 52011","ERROR 1305"],a:1,e:"Hay que escribir el schema: CALL seguridad.sp_login(...)."},
+{q:"¿Y este?",c:"CALL agenda.sp_cancelar_turnos(5, 2, 'gestion');",o:["Cancela el turno 5","ERROR 1305: PROCEDURE agenda.sp_cancelar_turnos does not exist","ERROR 1318","ERROR 52120"],a:1,e:"El SP se llama sp_cancelar_turno, en singular."},
+{q:"Querés los horarios libres de Marino (id 1) el 24/11/2026 para Limpieza facial (protocolo 1). ¿Cuál es el CALL?",o:["CALL agenda.sp_horarios_libres(1, '2026-11-24', 1);","CALL agenda.sp_horarios_libres('2026-11-24', 1, NULL, NULL, 1);","CALL agenda.sp_horarios_libres(2026-11-24, 1, NULL, NULL, 1);","CALL agenda.sp_horarios_libres('2026-11-24', 1);"],a:1,m:1,e:"(fecha, protocolo1, protocolo2, protocolo3, id_profesional). La fecha va entre comillas: sin comillas, 2026-11-24 es una resta (= 1991)."},
+{q:"Un turno con dos protocolos, el 1 y el 7, para la paciente 38 con Marino. ¿Cuál es el CALL?",o:["CALL agenda.sp_alta_turno(38, 1, '2026-11-24 09:00:00', '1,7', NULL, NULL, 'gestion', 2, NULL, NULL);","CALL agenda.sp_alta_turno(38, 1, '2026-11-24 09:00:00', 1, 7, NULL, 'gestion', 2, NULL, NULL);","CALL agenda.sp_alta_turno(38, 1, 1, 7, '2026-11-24 09:00:00', 'gestion', 2);","CALL agenda.sp_alta_turno(1, 38, '2026-11-24 09:00:00', 1, 7, NULL, 'gestion', 2, NULL, NULL);"],a:1,m:1,e:"Cada protocolo es un parámetro; el que no se usa va NULL. El orden empieza por paciente y después profesional."},
+{q:"Registrar la seña del turno 151 con la tarjeta de regalo de código 'GIFT123'. ¿Cuál es el CALL?",o:["CALL pagos.sp_registrar_sena(151, 'GIFT123', 'tarjeta de regalo', 2, 'gestion', NULL);","CALL pagos.sp_registrar_sena(151, 'tarjeta de regalo', 'GIFT123', 2, 'gestion', NULL);","CALL pagos.sp_registrar_sena(151, 'tarjeta', NULL, 2, 'gestion', 'GIFT123');","CALL pagos.sp_registrar_sena('GIFT123', 151);"],a:1,m:1,e:"(id_turno, medio_pago, codigo_tarjeta, id_usuario, origen, codigo_operacion). El monto no se pasa: sale de la vista PrecioTurno."},
+{q:"Querés solo los fallos (exitoso = 0) del log entre el 26/10 y el 3/11. ¿Cuál es el CALL?",o:["CALL auditoria.sp_reporte_auditoria('2026-10-26', '2026-11-03', NULL, NULL, NULL, 0, NULL);","CALL auditoria.sp_reporte_auditoria('2026-10-26', '2026-11-03', 0);","CALL auditoria.sp_reporte_auditoria(0, '2026-10-26', '2026-11-03', NULL, NULL, NULL, NULL);","CALL auditoria.sp_reporte_auditoria(NULL, NULL, NULL, NULL, NULL, 0, NULL);"],a:0,m:1,e:"(desde, hasta, tipo_evento, id_usuario, id_paciente, exitoso, origen). Con las fechas en NULL no devuelve nada: el rango es obligatorio."},
+{q:"Base recién cargada. ¿Cuántas filas devuelve este CALL?",c:"CALL agenda.sp_buscar_turnos('34800692', 1);",o:["7","1","0","Error"],a:1,e:"Nicolás Bravo tiene 7 turnos, pero con solo_vigentes = 1 queda uno: el 43, confirmado, el 26/11."},
+{q:"¿Qué devuelve este CALL?",c:"CALL agenda.sp_buscar_turnos('ab', 0);",o:["Todos los turnos con 'ab' en el apellido","0 filas, sin error","ERROR 52010","Todos los turnos"],a:1,e:"Con menos de 3 caracteres no busca (caso 'nulos y límites')."},
+{q:"¿Qué devuelve este CALL?",c:"CALL seguridad.sp_login('admin', 'dermalia2026', '127.0.0.1', 'gestion');",o:["OK · id 1 · dato administrador","OK · id 2 · dato recepcion","ERROR 52011","Una fila por cada usuario"],a:0,e:"dato = el rol. Y queda un inicio_sesion en el log."},
+{q:"¿Qué devuelve este CALL?",c:"CALL personas.sp_alta_paciente('123456', 'Ana', 'Paz', '1990-01-01', NULL, '1155551234', 'gestion', 2);",o:["OK, paciente creada","ERROR 52030: el DNI debe tener 7 u 8 dígitos","ERROR 1318","ERROR 52035"],a:1,e:"'123456' tiene 6 dígitos."},
+{q:"¿Cuántas filas devuelve este CALL?",c:"CALL personas.sp_profesionales_para_protocolos(26, NULL, NULL);",o:["0","20","3: Escobar, Palacios y Quiroz","1"],a:2,e:"Son los que tienen la Rinoplastia (26) en ProfesionalProtocolo."},
+{q:"Acabás de agendar un turno y querés usar su id en el próximo CALL sin copiarlo a mano. ¿Qué hacés?",o:["SELECT MAX(id_turno) INTO @t FROM agenda.Turno; y después CALL pagos.sp_registrar_sena(@t, ...)","CALL pagos.sp_registrar_sena(LAST, ...)","No se puede","CALL pagos.sp_registrar_sena(SELECT MAX(id_turno), ...)"],a:0,m:1,e:"@t es una variable de sesión. Así lo hace el script de pruebas. Una subconsulta suelta no se puede pasar como argumento."},
+{q:"Hiciste SET @ahora_simulado en una pestaña de Workbench y abrís otra para seguir. ¿Qué pasa?",o:["La nueva pestaña también la tiene","En la nueva pestaña vale NULL y los SP usan la hora real","Da error","Se borra en las dos"],a:1,e:"Cada pestaña es una conexión distinta, y las variables @ son de la conexión."}
+],
+b8s:[
+{q:"¿Qué SELECT da la seña del turno 2?",o:["SELECT sena FROM agenda.Turno WHERE id_turno = 2;","SELECT sena FROM agenda.PrecioTurno WHERE id_turno = 2;","SELECT monto * 0.3 FROM pagos.PagoSena;","SELECT sena FROM PrecioTurno WHERE id_turno = 2;"],a:1,m:1,e:"La seña no es una columna de Turno: la calcula la vista. Sin schema daría ERROR 1046. Resultado: 1800000 (Rinoplastia: 4.500.000 al 40 %)."},
+{q:"¿Qué SELECT cuenta los turnos por estado?",o:["SELECT e.nombre, COUNT(*) FROM agenda.Turno AS t INNER JOIN agenda.EstadoTurno AS e ON e.id_estado_turno = t.id_estado_turno GROUP BY e.nombre;","SELECT e.nombre, COUNT(*) FROM agenda.Turno AS t INNER JOIN agenda.EstadoTurno AS e ON e.id_estado_turno = t.id_estado_turno;","SELECT id_estado_turno, COUNT(*) FROM agenda.Turno WHERE COUNT(*) > 0;","SELECT COUNT(DISTINCT id_estado_turno) FROM agenda.Turno;"],a:0,m:1,e:"Sin GROUP BY da error o una sola fila; WHERE no admite agregados; COUNT(DISTINCT) da 5 (cuántos estados hay), no cuántos turnos por estado."},
+{q:"¿Qué pasa con esta consulta en MySQL 8?",c:"SELECT e.nombre, t.id_turno, COUNT(*)\nFROM agenda.Turno AS t\nINNER JOIN agenda.EstadoTurno AS e ON e.id_estado_turno = t.id_estado_turno\nGROUP BY e.nombre;",o:["Funciona","ERROR 1055: t.id_turno no está en el GROUP BY","ERROR 1046","Devuelve 150 filas"],a:1,e:"Con ONLY_FULL_GROUP_BY (que viene activado), toda columna sin agregado tiene que estar en el GROUP BY."},
+{q:"¿Y esta?",c:"SELECT nombre FROM Protocolo;",o:["Lista los 44 protocolos","ERROR 1046: No database selected","ERROR 1146","0 filas"],a:1,e:"Con tu modelo en 9 schemas, hay que escribir clinica.Protocolo."},
+{q:"¿Cuántas filas cuenta esto?",c:"SELECT COUNT(*) FROM personas.Paciente WHERE email = NULL;",o:["16","0, siempre","60","Error"],a:1,e:"Comparar con = NULL da NULL, nunca verdadero. Con IS NULL da 16 (60 pacientes, 44 con email)."},
+{q:"¿Qué devuelve esto?",c:"SELECT COUNT(*), COUNT(DISTINCT id_paciente) FROM agenda.Turno;",o:["150 · 150","150 · 51","60 · 51","150 · 60"],a:1,e:"150 turnos de 51 pacientes distintas: 9 de las 60 no tienen turno."},
+{q:"¿Qué consulta trae los turnos que no tienen pago de seña?",o:["SELECT t.id_turno FROM agenda.Turno AS t INNER JOIN pagos.PagoSena AS ps ON ps.id_turno = t.id_turno WHERE ps.id_pago IS NULL;","SELECT t.id_turno FROM agenda.Turno AS t LEFT JOIN pagos.PagoSena AS ps ON ps.id_turno = t.id_turno WHERE ps.id_pago IS NULL;","SELECT id_turno FROM pagos.PagoSena WHERE monto = 0;","SELECT id_turno FROM agenda.Turno WHERE id_pago IS NULL;"],a:1,m:1,e:"Con INNER JOIN los turnos sin pago desaparecen antes del WHERE. Con tus datos: 5 turnos (Turno no tiene columna id_pago)."},
+{q:"¿Qué devuelve esto?",c:"SELECT nombre FROM clinica.Protocolo ORDER BY precio DESC LIMIT 1;",o:["Rinoplastia","Abdominoplastia","Limpieza facial profunda","Mamoplastia de aumento"],a:1,e:"$9.000.000."},
+{q:"¿Qué consulta lista los profesionales que hacen la Rinoplastia (protocolo 26)?",o:["SELECT p.apellido FROM clinica.ProfesionalProtocolo AS pp INNER JOIN personas.Profesional AS p ON p.id_profesional = pp.id_profesional WHERE pp.id_protocolo = 26;","SELECT apellido FROM personas.Profesional WHERE id_protocolo = 26;","SELECT p.apellido FROM personas.Profesional AS p, clinica.Protocolo AS pr WHERE pr.id_protocolo = 26;","SELECT id_profesional FROM clinica.Protocolo WHERE id_protocolo = 26;"],a:0,m:1,e:"La relación N:M está en ProfesionalProtocolo. La tercera opción es un producto cartesiano: trae todos los profesionales. Resultado: Escobar, Palacios y Quiroz."},
+{q:"¿Qué consulta trae las pacientes con más de un teléfono?",o:["SELECT id_paciente FROM personas.TelefonoPaciente WHERE COUNT(*) > 1 GROUP BY id_paciente;","SELECT id_paciente FROM personas.TelefonoPaciente GROUP BY id_paciente HAVING COUNT(*) > 1;","SELECT id_paciente FROM personas.Paciente WHERE telefono > 1;","SELECT DISTINCT id_paciente FROM personas.TelefonoPaciente;"],a:1,m:1,e:"El filtro sobre el grupo va en HAVING. Resultado: 12 pacientes."},
+{q:"¿Qué devuelve esto?",c:"SELECT id_turno, estado, estado_sena\nFROM agenda.DetalleTurno\nWHERE id_turno = 151;\n-- justo después de CALL agenda.sp_alta_turno(38, 1, '2026-11-24 09:00:00', 1, NULL, NULL, 'gestion', 2, NULL, NULL);",o:["151 · confirmado · pagada","151 · pendiente · sin seña","0 filas","151 · pendiente · pendiente"],a:1,e:"La vista pone 'sin seña' cuando no hay fila en PagoSena (COALESCE). Pasa a confirmado · pagada después de sp_registrar_sena."},
+{q:"¿Qué consulta muestra los avisos generados para el turno 151, con su tipo?",o:["SELECT n.fecha_programada, tn.nombre FROM notificaciones.Notificacion AS n INNER JOIN notificaciones.TipoNotificacion AS tn ON tn.id_tipo_notificacion = n.id_tipo_notificacion WHERE n.id_turno = 151;","SELECT * FROM notificaciones.TipoNotificacion WHERE id_turno = 151;","SELECT mensaje FROM agenda.Turno WHERE id_turno = 151;","SELECT n.mensaje FROM notificaciones.Notificacion AS n WHERE n.id_tipo_notificacion = 151;"],a:0,m:1,e:"Después de pagar la seña son 2: confirmación y recordatorio de turno."}
 ]
 };
 
@@ -826,7 +1109,7 @@ $$(".quiz").forEach(box=>{
  const upd=()=>{sc.textContent=done?good+" / "+done+" bien":"Tocá una opción"};
  qs.forEach((it0,i)=>{
   const ord=it0.o.map((_,k)=>k);for(let k=ord.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[ord[k],ord[r]]=[ord[r],ord[k]]}
-  const it={q:it0.q,e:it0.e,o:ord.map(k=>it0.o[k]),a:ord.indexOf(it0.a)};
+  const it={q:it0.q,e:it0.e,c:it0.c,m:it0.m,o:ord.map(k=>it0.o[k]),a:ord.indexOf(it0.a)};
   const d=document.createElement("div");d.className="qi";
   const p=document.createElement("p");p.className="qq";p.textContent=(i+1)+". "+it.q;
   const o=document.createElement("div");o.className="opts";
@@ -842,7 +1125,7 @@ $$(".quiz").forEach(box=>{
    });
    o.appendChild(b);
   });
-  d.append(p,o,ex);box.appendChild(d);
+  d.append(p);if(it.c){const pc=document.createElement("pre");pc.className="qcode";pc.textContent=it.c;d.append(pc)}if(it.m)o.classList.add("mono");d.append(o,ex);box.appendChild(d);
  });
  const r=document.createElement("button");r.type="button";r.className="qreset";r.textContent="Reiniciar quiz";
  r.addEventListener("click",()=>{done=0;good=0;upd();$$(".opts button",box).forEach(b=>{b.disabled=false;b.classList.remove("ok","ko")});$$(".exp",box).forEach(e=>e.hidden=true)});
@@ -861,14 +1144,14 @@ function marks(){$$("#plan li").forEach(li=>li.classList.toggle("fin",!!prog["d-
 marks();
 
 /* avance a tu ritmo */
-const ids=["b1","b2","b3","b4","b5","b6","b7"],names={b1:"El modelo",b2:"Consultas sobre tu base",b3:"La receta de tus SP",b4:"La vida de un turno",b5:"Reglas del negocio",b6:"Reportes, auditoría y tuning",b7:"Pruebas y defensa"};
+const ids=["b1","b2","b3","b4","b5","b6","b7","b8","b9"],names={b1:"El modelo",b2:"Consultas sobre tu base",b3:"La receta de tus SP",b4:"La vida de un turno",b5:"Reglas del negocio",b6:"Reportes, auditoría y tuning",b7:"Pruebas y defensa",b8:"Práctica: CALL y SELECT",b9:"Práctica en MySQL real"};
 function tick(){
  const hechos=ids.filter(k=>prog["d-"+k]).length,next=ids.find(k=>!prog["d-"+k]);
  $$("#plan li").forEach(li=>li.classList.toggle("now",li.dataset.id===next));
  $("#nowName").textContent=next?"Sigue: "+names[next]:"¡Terminaste todo!";
- $("#nowLeft").innerHTML=hechos+"<small>de 7 bloques terminados</small>";
- $("#nowGo").href="#"+(next||"b7");
- $("#rail").style.width=(hechos/7*100)+"%";
+ $("#nowLeft").innerHTML=hechos+"<small>de "+ids.length+" bloques terminados</small>";
+ $("#nowGo").href="#"+(next||"b9");
+ $("#rail").style.width=(hechos/ids.length*100)+"%";
  $$("nav.idx a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+next));
 }
 tick();
